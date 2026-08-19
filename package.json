@@ -1,31 +1,16 @@
 {
   "name": "dsh-model-provider-badge",
   "version": "0.1.0",
-  "description": "DSH Web client plugin: shows the active model provider name in the composer, beside the stock model selector.",
+  "description": "DSH Web 客户端插件：在输入框原版模型选择器旁显示当前模型提供商名称。",
   "type": "module",
   "main": "lib/index.js",
-  "types": "lib/types/index.d.ts",
   "exports": {
-    ".": {
-      "types": "./lib/types/index.d.ts",
-      "default": "./lib/index.js"
-    },
+    ".": "./lib/index.js",
     "./client": {
-      "types": "./lib/types/client.d.ts",
       "default": "./lib/client.js"
     },
     "./package.json": "./package.json"
   },
-  "files": [
-    "lib/index.js",
-    "lib/client.js",
-    "lib/types/index.d.ts",
-    "lib/types/client.d.ts",
-    "cordis.patch.yml",
-    "README.md",
-    "README.zh.md",
-    "LICENSE"
-  ],
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -34,18 +19,16 @@
       "platform": "web"
     }
   },
-  "scripts": {
-    "build": "tsdown",
-    "watch": "tsdown --watch"
-  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=20"
   },
-  "keywords": [
-    "dsh",
-    "deepseek-harness",
-    "plugin",
-    "client-slot"
-  ],
   "license": "MIT"
 }

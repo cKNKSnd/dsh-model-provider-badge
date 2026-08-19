@@ -36,19 +36,16 @@ dsh-model-provider-badge/
 ├── package.json          # dsh.client + dsh.bundle.patch declarations, exports["./client"]
 ├── cordis.patch.yml      # dsh.bundle.patch layer: auto-inserts the plugin row on install
 ├── lib/
-│   ├── index.js          # node half: empty apply() so the host Loader sees the entry
-│   ├── client.js         # browser half: window.__ModuleLoader__.load({ id, factory })
-│   └── types/            # .d.ts for both halves
-├── src/
-│   ├── index.ts          # readable node-half source
-│   └── client.ts         # readable browser-half source
+│   ├── index.js          # host half: empty apply() so the host Loader sees the entry
+│   └── client.js         # web half: window.__ModuleLoader__.load({ id, factory }) — 唯一实现
 ├── README.md / README.zh.md / LICENSE / .gitignore
 ```
 
-This mirrors the official DeepSeek Harness client-plugin standard:
+`lib/` is the single source of truth (no separate `src/`), mirroring the official
+DeepSeek Harness client-plugin standard:
 
 - `package.json` declares `"dsh": { "client": { "platform": "web" }, "bundle": { "patch": "./cordis.patch.yml" } }`
-  and `exports["./client"]` pointing at the built browser bundle.
+  and `exports["./client"]` pointing at the web bundle.
 - `cordis.patch.yml` is the `dsh.bundle.patch` layer: the official CLI adds this
   package to the profile's bundle stack and the patch inserts the plugin row at
   startup — no manual profile editing.
@@ -112,19 +109,6 @@ dsh plugin --profile web remove dsh-model-provider-badge
   selector first.
 - Works in normal (non-addressed) sessions. For addressed subagent sessions the
   directory is unavailable and the badge renders nothing.
-
-## Build from source
-
-`lib/*` is committed and is what actually loads, so no build step is required to
-install. To regenerate the bundle you need the DeepSeek Harness monorepo toolchain
-(`tsdown` with the client-plugin external format that emits
-`window.__ModuleLoader__.load`); mirror the packaging of a shipped
-`@deepseek-ai/dsh-client-ui-*` package:
-
-```bash
-pnpm install
-pnpm build   # tsdown -> lib/client.js, lib/index.js
-```
 
 ## License
 

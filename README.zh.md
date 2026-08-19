@@ -25,15 +25,11 @@ dsh-model-provider-badge/
 ├── cordis.patch.yml      # dsh.bundle.patch 层：安装时自动插入插件行
 ├── lib/
 │   ├── index.js          # 节点端：空 apply()，让宿主 Loader 能识别该条目
-│   ├── client.js         # 浏览器端：window.__ModuleLoader__.load({ id, factory })
-│   └── types/            # 两端 .d.ts
-├── src/
-│   ├── index.ts          # 节点端可读源码
-│   └── client.ts         # 浏览器端可读源码
+│   └── client.js         # 浏览器端：window.__ModuleLoader__.load({ id, factory }) —— 唯一实现
 ├── README.md / README.zh.md / LICENSE / .gitignore
 ```
 
-遵循 DeepSeek Harness 官方客户端插件标准：
+`lib/` 即唯一源码（没有单独的 `src/`），遵循 DeepSeek Harness 官方客户端插件标准：
 
 - `package.json` 声明 `"dsh": { "client": { "platform": "web" }, "bundle": { "patch": "./cordis.patch.yml" } }`
   以及指向浏览器产物的 `exports["./client"]`。
@@ -91,15 +87,6 @@ dsh plugin --profile web remove dsh-model-provider-badge
 - 订阅目录 store，因此在原生选择器中切换模型/提供商会实时更新。
 - 目录为空时自动加载，无需先打开选择器即可显示徽标。
 - 仅适用于普通（非寻址）会话；寻址子代理会话的目录不可用，此时徽标不显示。
-
-## 从源码构建
-
-`lib/*` 已提交且是实际加载的产物，因此安装无需构建。若要重新生成 bundle，需使用 DeepSeek Harness 仓库工具链（`tsdown` 的客户端插件外部格式，输出 `window.__ModuleLoader__.load`）；参考任一 `@deepseek-ai/dsh-client-ui-*` 包的打包方式：
-
-```bash
-pnpm install
-pnpm build   # tsdown -> lib/client.js, lib/index.js
-```
 
 ## License
 
