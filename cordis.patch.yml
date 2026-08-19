@@ -1,0 +1,9 @@
+# dsh-model-provider-badge bundle patch
+#
+# This is the dsh.bundle.patch layer: installing this package through the
+# official CLI (dsh plugin --profile <name> add dsh-model-provider-badge)
+# appends it to the profile's bundle stack; at profile startup this patch is
+# merged to insert the plugin row automatically — no manual profile editing.
+- insert:
+    - id: model-provider-badge
+      name: 'dsh-model-provider-badge'

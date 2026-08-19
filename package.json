@@ -17,12 +17,19 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "lib",
-    "LICENSE",
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/index.d.ts",
+    "lib/types/client.d.ts",
+    "cordis.patch.yml",
     "README.md",
-    "README.zh.md"
+    "README.zh.md",
+    "LICENSE"
   ],
   "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web"
     }
@@ -31,15 +38,14 @@
     "build": "tsdown",
     "watch": "tsdown --watch"
   },
+  "engines": {
+    "node": ">=20"
+  },
   "keywords": [
     "dsh",
     "deepseek-harness",
     "plugin",
     "client-slot"
   ],
-  "license": "MIT",
-  "peerDependencies": {
-    "react": "^18.2.0",
-    "@deepseek-ai/cordis": "^4.0.1"
-  }
+  "license": "MIT"
 }

@@ -21,7 +21,8 @@
 
 ```
 dsh-model-provider-badge/
-├── package.json          # dsh.client 声明 + exports["./client"]
+├── package.json          # dsh.client + dsh.bundle.patch 声明 + exports["./client"]
+├── cordis.patch.yml      # dsh.bundle.patch 层：安装时自动插入插件行
 ├── lib/
 │   ├── index.js          # 节点端：空 apply()，让宿主 Loader 能识别该条目
 │   ├── client.js         # 浏览器端：window.__ModuleLoader__.load({ id, factory })
@@ -34,61 +35,55 @@ dsh-model-provider-badge/
 
 遵循 DeepSeek Harness 官方客户端插件标准：
 
-- `package.json` 声明 `"dsh": { "client": { "platform": "web" } }` 以及指向浏览器产物的 `exports["./client"]`。
+- `package.json` 声明 `"dsh": { "client": { "platform": "web" }, "bundle": { "patch": "./cordis.patch.yml" } }`
+  以及指向浏览器产物的 `exports["./client"]`。
+- `cordis.patch.yml` 是 `dsh.bundle.patch` 层：官方 CLI 会把该包加入 profile 的 bundle 栈，启动时由本 patch 插入插件行——无需手动编辑任何 profile。
 - `lib/index.js` 提供空 `apply()`，使该包能作为宿主 Loader 条目出现（参考任意 `dsh-client-ui-*` 包的节点端）。
 - `lib/client.js` 通过 `window.__ModuleLoader__.load({ id, factory })` 注册（`id` = 包名），并导出 Cordis 插件 `{ inject: ["slots"], apply }`。
-- 通过向 Web 组合添加一行挂载（见下文）。
 
-## 在另一台机器（例如 macOS）上安装
+## 安装 / 使用（另一台电脑同样适用）
 
-### 1. 打包
+前置要求：DSH 已安装（`dsh web` 可启动），Node.js ≥ 20，pnpm ≥ 10。
 
-```bash
+### 方式一：本地 tarball（无需发布）
+
+在包目录打包：
+
+```sh
 cd dsh-model-provider-badge
-npm pack
-# -> dsh-model-provider-badge-0.1.0.tgz
+pnpm pack
 ```
 
-把 tarball（以及整个源码文件夹）拷贝到目标机器。
+得到 `dsh-model-provider-badge-0.1.0.tgz`，复制到目标电脑后安装：
 
-### 2. 让 DSH Loader 能解析该包
-
-Web 端 client-modules 节点端会按包名从 DSH 安装目录解析插件包
-（从 web-app 锚点执行 `require.resolve('<包名>/package.json')`）。因此该包必须位于你 DSH Web 应用可达的 `node_modules` 中。
-
-推荐方式（npm/pnpm 安装）：
-
-```bash
-# 在 DSH Web 应用安装所在目录，或从 deepseek-harness 源码树运行时在仓库根目录：
-npm install ./path/to/dsh-model-provider-badge-0.1.0.tgz
+```sh
+dsh plugin --profile web add ./dsh-model-provider-badge-0.1.0.tgz
 ```
 
-如果 DSH 是 pnpm 全局 CLI 安装，请把 tarball 安装到 `@deepseek-ai/dsh-web-app` 可解析的安装目录，或把该包加入 `@deepseek-ai/dsh-web-app` 的 `dependencies` 后重新执行安装。
+### 方式二：发布到 npm 后安装
 
-### 3. 在 Web 组合中添加插件行
-
-追加一行 `dsh.client`（浏览器名册）行。profile 自己的补丁文件是 `$DSH_HOME/cordis.patch.yml`（参考 `@deepseek-ai/dsh-web-app` 内置的 `cordis.patch.yml` 格式）。例如：
-
-```yaml
-# $DSH_HOME/cordis.patch.yml
-- insert:
-    - id: model-provider-badge
-      name: 'dsh-model-provider-badge'
+```sh
+cd dsh-model-provider-badge
+pnpm publish
+dsh plugin --profile web add dsh-model-provider-badge
 ```
 
-如果你用别的配置文件组合，就把同一行加入对应文件。`id` 是组合里的插件 id，`name` 是已安装的包名。
+### 方式三：Git 仓库
 
-### 4. 重启 DSH（Web profile）
+```sh
+dsh plugin --profile web add git+https://github.com/<you>/dsh-model-provider-badge.git
+```
 
-新增插件包只会在重新扫描时被识别，所以重启进程后打开 GUI，应能在模型选择器旁看到提供商徽标。
-
-> 首次添加任何新浏览器插件时，可能在界面中需要批准该 Client 包。
+> 安装完成后**重启 dsh web 进程**，新的 client bundle 才会进入页面启动清单（`window.__DSH_BOOT__`）。
+> 首次添加新浏览器插件时，首次会话可能在界面中需要批准该 Client 包。
 
 ## 卸载
 
-- 从 `cordis.patch.yml` 移除 `model-provider-badge` 行。
-- 从安装中移除该包（`npm uninstall dsh-model-provider-badge`）。
-- 重启。
+```sh
+dsh plugin --profile web remove dsh-model-provider-badge
+```
+
+然后重启 dsh web 进程。
 
 ## 行为细节
 

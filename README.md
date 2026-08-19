@@ -33,7 +33,8 @@ and its full value is available as a tooltip.
 
 ```
 dsh-model-provider-badge/
-├── package.json          # dsh.client declaration + exports["./client"]
+├── package.json          # dsh.client + dsh.bundle.patch declarations, exports["./client"]
+├── cordis.patch.yml      # dsh.bundle.patch layer: auto-inserts the plugin row on install
 ├── lib/
 │   ├── index.js          # node half: empty apply() so the host Loader sees the entry
 │   ├── client.js         # browser half: window.__ModuleLoader__.load({ id, factory })
@@ -46,74 +47,60 @@ dsh-model-provider-badge/
 
 This mirrors the official DeepSeek Harness client-plugin standard:
 
-- `package.json` declares `"dsh": { "client": { "platform": "web" } }`
+- `package.json` declares `"dsh": { "client": { "platform": "web" }, "bundle": { "patch": "./cordis.patch.yml" } }`
   and `exports["./client"]` pointing at the built browser bundle.
+- `cordis.patch.yml` is the `dsh.bundle.patch` layer: the official CLI adds this
+  package to the profile's bundle stack and the patch inserts the plugin row at
+  startup — no manual profile editing.
 - `lib/index.js` provides an empty `apply()` so the package appears as a host
   Loader entry (see the node half of any shipped `dsh-client-ui-*` package).
 - `lib/client.js` registers itself with the shell module loader
   (`window.__ModuleLoader__.load({ id, factory })`, `id` = package name) and
   exports a Cordis plugin `{ inject: ["slots"], apply }`.
-- The plugin is mounted by adding a row to the Web composition (see below).
 
-## Install on another machine (e.g. macOS)
+## 安装 / 使用（另一台电脑同样适用）
 
-### 1. Package it
+前置要求：DSH 已安装（`dsh web` 可启动），Node.js ≥ 20，pnpm ≥ 10。
 
-```bash
+### 方式一：本地 tarball（无需发布）
+
+在包目录打包：
+
+```sh
 cd dsh-model-provider-badge
-npm pack
-# -> dsh-model-provider-badge-0.1.0.tgz
+pnpm pack
 ```
 
-Transfer the tarball (plus this folder as the source) to the target machine.
+得到 `dsh-model-provider-badge-0.1.0.tgz`，复制到目标电脑后安装：
 
-### 2. Make the package resolvable by the DSH Loader
-
-The web client-modules node half resolves plugin packages by name from the DSH
-install (`require.resolve('<name>/package.json')` from the web-app anchor). So
-the package must live in the `node_modules` reachable from your DSH web app.
-
-Recommended (npm/pnpm-based install):
-
-```bash
-# from the directory that owns the DSH web app installation,
-# or the repo root if you run DSH from the deepseek-harness source tree:
-npm install ./path/to/dsh-model-provider-badge-0.1.0.tgz
+```sh
+dsh plugin --profile web add ./dsh-model-provider-badge-0.1.0.tgz
 ```
 
-If you run DSH as a pnpm global CLI, install the tarball into the install that
-`@deepseek-ai/dsh-web-app` resolves from, or add it as a `dependencies` entry of
-`@deepseek-ai/dsh-web-app` and re-run your package manager's install.
+### 方式二：发布到 npm 后安装
 
-### 3. Add the plugin row to the Web composition
-
-Append a `dsh.client` browser-roster row. The profile's own patch file is
-`$DSH_HOME/cordis.patch.yml` (see also the `cordis.patch.yml` that ships inside
-`@deepseek-ai/dsh-web-app` for the reference format). For example:
-
-```yaml
-# $DSH_HOME/cordis.patch.yml
-- insert:
-    - id: model-provider-badge
-      name: 'dsh-model-provider-badge'
+```sh
+cd dsh-model-provider-badge
+pnpm publish
+dsh plugin --profile web add dsh-model-provider-badge
 ```
 
-If your environment composes a different surface file, add the same row there.
-The `id` is the plugin's composition id; `name` is the installed package name.
+### 方式三：Git 仓库
 
-### 4. Restart DSH (Web profile)
+```sh
+dsh plugin --profile web add git+https://github.com/<you>/dsh-model-provider-badge.git
+```
 
-New plugin packages are only picked up on a fresh scan, so restart the process,
-then open the GUI. You should see the provider badge beside the model selector.
+> 安装完成后**重启 dsh web 进程**，新的 client bundle 才会进入页面启动清单（`window.__DSH_BOOT__`）。
+> 首次添加新浏览器插件时，首次会话可能在界面中需要批准该 Client 包。
 
-> The first time you add *any* new browser plugin you may be asked to approve
-> the newly registered Client package in the UI.
+## 卸载
 
-## Uninstall
+```sh
+dsh plugin --profile web remove dsh-model-provider-badge
+```
 
-- Remove the `model-provider-badge` row from `cordis.patch.yml`.
-- Remove the package from the install (`npm uninstall dsh-model-provider-badge`).
-- Restart.
+然后重启 dsh web 进程。
 
 ## Behavior details
 
